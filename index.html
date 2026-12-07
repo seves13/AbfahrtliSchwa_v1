@@ -20,6 +20,7 @@
     padding: 12px 20px;
     border-radius: 8px;
     margin-bottom: 15px;
+    gap: 16px;
   }
   .header h1 { 
     font-size: 22px; 
@@ -30,8 +31,26 @@
   /* Abstand zwischen H-Zeichen und Text */
   .header h1 svg {
     margin-right: 12px;
+    flex-shrink: 0;
   }
-  .header .clock { font-size: 22px; font-weight: bold; color: #ffffff; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+  .header .date-display {
+    font-size: 18px;
+    font-weight: bold;
+    color: #f0f0f0;
+    white-space: nowrap;
+  }
+  .header .clock {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap;
+  }
   
   table {
     width: 100%;
@@ -39,6 +58,7 @@
     background: #1e1e1e;
     border-radius: 8px;
     overflow: hidden;
+    table-layout: fixed;
   }
   th {
     background-color: #333;
@@ -51,6 +71,7 @@
     padding: 12px 15px;
     border-bottom: 1px solid #2a2a2a;
     font-size: 18px;
+    vertical-align: middle;
   }
   tr:nth-child(even) { background-color: #181818; }
 
@@ -68,8 +89,23 @@
     text-align: center;
     font-size: 16px;
   }
-  .destination { font-weight: bold; }
-  .via { font-size: 13px; color: #aaa; margin-top: 3px; }
+  .destination {
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .via {
+    font-size: 13px;
+    color: #aaa;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .via-page {
+    display: inline-block;
+    transition: opacity 0.25s ease;
+  }
   
   /* Abfahrtszeiten in Weiß */
   .countdown { font-weight: bold; color: #ffffff; text-align: right; }
@@ -90,7 +126,10 @@
     </svg>
     Lichtenau Schwanen
   </h1>
-  <div class="clock" id="clock">--:--:--</div>
+  <div class="header-right">
+    <div class="date-display" id="date-display">--.--.----</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
 </div>
 
 <table>
@@ -110,6 +149,8 @@
 function zeroPad(num) {
     return (num < 10 ? '0' : '') + num;
 }
+
+var WOCHENTAGE_KURZ = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
 // --- LAUFWEGE A–P UND X ---
 var VIA_LW_A = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
@@ -131,7 +172,6 @@ var VIA_LW_P = "Ulm Rathaus – Schwarzach Bahnhof – Hauptstraße – Leisling
 var VIA_LW_X = ""; // Ohne Zwischenhalt
 
 // --- FERIEN- & FEIERTAGSKALENDER BADEN-WÜRTTEMBERG (bis 31.12.2027) ---
-// Schulferien inkl. Gründonnerstag 25.03.2027 (bewegliche Ferientage einzelner Schulen ggf. ergänzen)
 var SCHULFERIEN_BW = [
     // Weihnachtsferien 2026/2027 (23.12.2026 - 09.01.2027)
     { von: "2026-12-23", bis: "2027-01-09" },
@@ -148,7 +188,6 @@ var SCHULFERIEN_BW = [
     { von: "2027-12-23", bis: "2027-12-31" }
 ];
 
-// Gesetzliche Feiertage in Baden-Württemberg (bis 31.12.2027)
 var FEIERTAGE_BW = [
     "2026-12-25", // 1. Weihnachtsfeiertag
     "2026-12-26", // 2. Weihnachtsfeiertag
@@ -169,7 +208,7 @@ var FEIERTAGE_BW = [
 var timetable = [
     // --- MONTAG BIS FREITAG ---
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "05:54", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "06:58", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "06:58", tage: "Mo-Fr" },
     { line: "268", dest: "Kappelwindeck Bachschlosschule", via: VIA_LW_N, time: "07:03", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "08:05", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "08:45", tage: "Mo-Fr" },
@@ -177,18 +216,18 @@ var timetable = [
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "10:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "11:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "12:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "12:50", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "13:44", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "12:50", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "13:44", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "13:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "14:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "15:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "16:00", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:00", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "16:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:05", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:45", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "18:05", tage: "Mo-Fr" },
     { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "18:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "19:39", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:39", tage: "Mo-Fr" },
 
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "05:19", tage: "Mo-Fr" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_E, time: "05:44", tage: "Mo-Fr" },
@@ -270,7 +309,7 @@ var timetable = [
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "15:45", tage: "Sa" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "16:45", tage: "Sa" },
     { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:45", tage: "Sa" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_X, time: "18:45", tage: "Sa" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "18:45", tage: "Sa" },
 
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "06:45", tage: "Sa" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "07:50", tage: "Sa" },
@@ -327,8 +366,69 @@ function cleanVia(viaString, destString) {
     return stops.join(" – ");
 }
 
+// Zerlegt eine "über ..."-Zeile in Teilseiten, die jeweils in eine Zeile passen
+function buildViaPages(containerEl, fullViaText) {
+    if (!fullViaText) return [""];
+
+    var stops = fullViaText.split(" – ");
+    var pages = [];
+    var currentStops = [];
+
+    var testSpan = document.createElement("span");
+    testSpan.className = "via-page";
+    testSpan.style.visibility = "hidden";
+    testSpan.style.position = "absolute";
+    containerEl.innerHTML = "";
+    containerEl.appendChild(testSpan);
+
+    var maxWidth = containerEl.clientWidth;
+    if (maxWidth <= 0) {
+        containerEl.textContent = "über " + fullViaText;
+        return ["über " + fullViaText];
+    }
+
+    for (var i = 0; i < stops.length; i++) {
+        var candidateStops = currentStops.concat([stops[i]]);
+        var candidateText = "über " + candidateStops.join(" – ");
+        testSpan.textContent = candidateText;
+
+        if (testSpan.scrollWidth <= maxWidth || currentStops.length === 0) {
+            currentStops = candidateStops;
+        } else {
+            pages.push("über " + currentStops.join(" – "));
+            currentStops = [stops[i]];
+        }
+    }
+
+    if (currentStops.length > 0) {
+        pages.push("über " + currentStops.join(" – "));
+    }
+
+    containerEl.innerHTML = "";
+    return pages.length > 0 ? pages : ["über " + fullViaText];
+}
+
+var viaRotationTick = 0;
+var lastRenderedSignature = "";
+
+function applyViaPagesToTable() {
+    var viaContainers = document.querySelectorAll("#departure-table .via[data-full-via]");
+    viaContainers.forEach(function (el) {
+        var fullVia = el.getAttribute("data-full-via");
+        var pages = buildViaPages(el, fullVia);
+        var pageIndex = viaRotationTick % pages.length;
+        el.innerHTML = '<span class="via-page">' + pages[pageIndex] + '</span>';
+    });
+}
+
 function formatIsoDate(now) {
     return now.getFullYear() + "-" + zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
+}
+
+function formatHeaderDate(now) {
+    var wochentag = WOCHENTAGE_KURZ[now.getDay()];
+    var datum = zeroPad(now.getDate()) + "." + zeroPad(now.getMonth() + 1) + "." + now.getFullYear();
+    return wochentag + ", " + datum;
 }
 
 function isFeiertagBW(now) {
@@ -381,6 +481,14 @@ function isEntryActiveToday(entry, now) {
     return true;
 }
 
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 function updateMonitor() {
     var now = new Date();
     
@@ -388,9 +496,9 @@ function updateMonitor() {
     var minutes = zeroPad(now.getMinutes());
     var seconds = zeroPad(now.getSeconds());
     document.getElementById('clock').innerHTML = hours + ":" + minutes + ":" + seconds;
+    document.getElementById('date-display').innerHTML = formatHeaderDate(now);
     
     var currentTagGroup = getCurrentTagGroup(now);
-    
     var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
     
     var upcoming = [];
@@ -436,26 +544,43 @@ function updateMonitor() {
     });
     
     var nextDepartures = upcoming.slice(0, 6);
-    var tbody = document.getElementById('departure-table');
-    tbody.innerHTML = '';
-    
-    if (nextDepartures.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" class="no-data">Keine weiteren Abfahrten heute.</td></tr>';
-    } else {
-        for (var j = 0; j < nextDepartures.length; j++) {
-            var dep = nextDepartures[j];
-            var viaHtml = dep.via ? '<div class="via">über ' + dep.via + '</div>' : '';
-            var absoluteHtml = dep.absoluteTime ? '<div class="time-absolute">' + dep.absoluteTime + '</div>' : '';
-            
-            var row = '<tr>' +
-                '<td><span class="line-badge">' + dep.line + '</span></td>' +
-                '<td><div class="destination">' + dep.dest + '</div>' + viaHtml + '</td>' +
-                '<td><div class="countdown">' + dep.displayTime + '</div>' + absoluteHtml + '</td>' +
-                '</tr>';
-            tbody.innerHTML += row;
+    var signature = JSON.stringify(nextDepartures);
+
+    if (signature !== lastRenderedSignature) {
+        lastRenderedSignature = signature;
+        var tbody = document.getElementById('departure-table');
+        tbody.innerHTML = '';
+        
+        if (nextDepartures.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="no-data">Keine weiteren Abfahrten heute.</td></tr>';
+        } else {
+            for (var j = 0; j < nextDepartures.length; j++) {
+                var dep = nextDepartures[j];
+                var viaHtml = dep.via
+                    ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '">über ' + escapeHtml(dep.via) + '</div>'
+                    : '';
+                var absoluteHtml = dep.absoluteTime ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>' : '';
+                
+                var row = '<tr>' +
+                    '<td><span class="line-badge">' + escapeHtml(dep.line) + '</span></td>' +
+                    '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
+                    '<td><div class="countdown">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
+                    '</tr>';
+                tbody.innerHTML += row;
+            }
+            applyViaPagesToTable();
         }
     }
 }
+
+setInterval(function () {
+    viaRotationTick++;
+    applyViaPagesToTable();
+}, 6000);
+
+window.addEventListener("resize", function () {
+    applyViaPagesToTable();
+});
 
 updateMonitor();
 setInterval(updateMonitor, 1000);
